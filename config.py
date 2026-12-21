@@ -34,5 +34,5 @@ except ValueError:
 
 if not BOT_TOKEN:
     raise RuntimeError("BOT_TOKEN در فایل .env تنظیم نشده است.")
-if not ADMIN_ID:
-    raise RuntimeError("ADMIN_ID در فایل .env تنظیم نشده است.")
+# وقتی ADMIN_ID خالی باشد، تنها دستور عمومی /myid پاسخ می‌گیرد؛
+# تمام قابلیت‌های مدیریتی تا زمان تعیین شناسه ادمین قفل می‌مانند.
