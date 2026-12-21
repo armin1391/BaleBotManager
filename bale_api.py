@@ -51,7 +51,7 @@ class BaleAPI:
     def send_message(self, chat_id, text, keyboard=None):
         data = {"chat_id": chat_id, "text": text}
         if keyboard is not None:
-            data["reply_markup"] = json.dumps(keyboard, ensure_ascii=False)
+            data["reply_markup"] = keyboard
         return self.call("sendMessage", data)
 
     def get_file_bytes(self, file_id):
