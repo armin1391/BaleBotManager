@@ -95,3 +95,8 @@ def get_bot(bot_id):
 def delete_bot(bot_id):
     with connect() as con:
         con.execute("DELETE FROM managed_bots WHERE bot_id=?", (int(bot_id),))
+
+def update_bot_name(bot_id, name):
+    with connect() as con:
+        con.execute("UPDATE managed_bots SET name=? WHERE bot_id=?", (name, int(bot_id)))
+
