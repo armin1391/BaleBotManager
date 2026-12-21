@@ -97,10 +97,11 @@ def finish_add(chat_id, payload):
         ("تغییر نام", lambda: api.call("setMyName", {"name": name})),
         ("توضیحات کوتاه", lambda: api.call("setMyShortDescription", {"short_description": payload["short_description"]})),
         ("پیام خوش‌آمد", lambda: api.call("setMyDescription", {"description": payload["welcome"]})),
-        ("عکس پروفایل", lambda: api.set_profile_photo(
-            Path(payload["photo_path"]).read_bytes(), Path(payload["photo_path"]).name
-        )),
     ]
+    if payload.get("photo_path"):
+        operations.append(("عکس پروفایل", lambda: api.set_profile_photo(
+            Path(payload["photo_path"]).read_bytes(), Path(payload["photo_path"]).name
+        )))
     for label, operation in operations:
         try:
             operation()
@@ -110,9 +111,11 @@ def finish_add(chat_id, payload):
             results.append(f"❌ {label}: {reason}")
 
     storage.add_bot(bot_id, name, username, token)
-    photo_path = Path(payload.get("photo_path", ""))
-    if photo_path.exists():
-        photo_path.unlink(missing_ok=True)
+    photo_value = payload.get("photo_path")
+    if photo_value:
+        photo_path = Path(photo_value)
+        if photo_path.is_file():
+            photo_path.unlink(missing_ok=True)
 
     handle = f"@{username}" if username else "ندارد"
     text = (
@@ -273,6 +276,12 @@ def handle_settings(chat_id, text, payload):
 
 def handle_text(chat_id, text):
     state, payload = storage.get_state(chat_id)
+
+    if state == "add_photo" and text.strip() == "بعدی":
+        payload.pop("photo_path", None)
+        set_state(chat_id, "add_short_description", payload)
+        send(chat_id, "⏭️ انتخاب عکس رد شد. حالا توضیحات بازو را وارد کن (حداکثر ۲۵۵ کاراکتر). برای خالی گذاشتن /skip را بفرست.")
+        return
 
     if state == "change_photo" and text.strip() == "بعدی":
         bot = get_selected(chat_id, payload)
