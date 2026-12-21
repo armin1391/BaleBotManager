@@ -132,12 +132,13 @@ def process_photo(chat_id, message, state, payload):
         file_id = photo.get("file_id")
         fallback_name = "profile.jpg"
     elif document:
+        fallback_name = document.get("file_name") or "profile.jpg"
         mime_type = (document.get("mime_type") or "").lower()
-        if not mime_type.startswith("image/"):
+        image_suffixes = (".jpg", ".jpeg", ".png", ".webp")
+        if not mime_type.startswith("image/") and Path(fallback_name).suffix.lower() not in image_suffixes:
             send(chat_id, "این فایل تصویر نیست. لطفاً عکس را به صورت Photo یا فایل تصویری بفرست.")
             return
         file_id = document.get("file_id")
-        fallback_name = document.get("file_name") or "profile.jpg"
     else:
         send(chat_id, "عکس دریافت نشد. تصویر را به صورت Photo یا فایل تصویری بفرست.")
         return
