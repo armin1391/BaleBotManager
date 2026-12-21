@@ -274,6 +274,15 @@ def handle_settings(chat_id, text, payload):
 def handle_text(chat_id, text):
     state, payload = storage.get_state(chat_id)
 
+    if state == "change_photo" and text.strip() == "بعدی":
+        bot = get_selected(chat_id, payload)
+        if not bot:
+            main_menu(chat_id, "بازوی انتخاب‌شده پیدا نشد.")
+        else:
+            bot_menu(chat_id, bot)
+            send(chat_id, "عکس قبلی بدون تغییر باقی ماند.")
+        return
+
     if text == "/start":
         main_menu(chat_id)
         return
@@ -442,7 +451,7 @@ def handle_text(chat_id, text):
                 bot_menu(chat_id, bot)
             elif text == "تغییر عکس پروفایل":
                 set_state(chat_id, "change_photo", payload)
-                send(chat_id, "عکس جدید بازو را به صورت تصویر (Photo) بفرست.")
+                send(chat_id, "عکس جدید بازو را به صورت تصویر (Photo) بفرست؛ اگر نمی‌خواهی عکس تغییر کند، کلمه «بعدی» را بفرست.")
             elif text == "حذف عکس پروفایل":
                 api.call("removeMyProfilePhoto")
                 send(chat_id, "✅ عکس پروفایل حذف شد.")
