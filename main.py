@@ -34,6 +34,13 @@ def set_state(user_id, state, payload=None):
 
 
 def main_menu(chat_id, message="سلام! به پنل مدیریت بازوها خوش آمدی."):
+    _, old_payload = storage.get_state(chat_id)
+    pending_photo = old_payload.get("photo_path")
+    if pending_photo:
+        try:
+            Path(pending_photo).unlink(missing_ok=True)
+        except OSError:
+            log.warning("پاک‌سازی عکس موقت ناموفق بود.")
     storage.clear_state(chat_id)
     send(chat_id, message, MAIN_KEYBOARD)
 
@@ -488,12 +495,20 @@ def handle_update(update):
             send(chat_id, "❌ پردازش عکس ناموفق بود. لطفاً یک عکس JPG یا PNG دیگر بفرست.")
         return
     if state == "sticker_file" and (message.get("sticker") or message.get("document")):
-        process_sticker(int(user_id), message, payload)
+        try:
+            process_sticker(int(user_id), message, payload)
+        except Exception:
+            log.exception("پردازش استیکر با خطای پیش‌بینی‌نشده روبه‌رو شد.")
+            send(chat_id, "❌ پردازش استیکر ناموفق بود. دوباره فایل یا استیکر را ارسال کن.")
         return
 
     text = message.get("text", "")
     if text:
-        handle_text(int(user_id), text)
+        try:
+            handle_text(int(user_id), text)
+        except Exception:
+            log.exception("پردازش پیام متنی با خطای پیش‌بینی‌نشده روبه‌رو شد.")
+            send(chat_id, "❌ در پردازش درخواست خطایی رخ داد. /start را بفرست و دوباره امتحان کن.")
 
 
 def main():
