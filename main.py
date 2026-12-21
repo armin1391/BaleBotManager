@@ -117,19 +117,40 @@ def finish_add(chat_id, payload):
 
 
 def process_photo(chat_id, message, state, payload):
+    # بله ممکن است تصویر را به شکل Photo یا Document ارسال کند.
     photos = message.get("photo") or []
-    if not photos:
-        send(chat_id, "لطفاً تصویر را به صورت Photo بفرست.")
+    document = message.get("document") or {}
+    if photos:
+        photo = max(photos, key=lambda item: item.get("file_size", 0))
+        file_id = photo.get("file_id")
+        fallback_name = "profile.jpg"
+    elif document:
+        mime_type = (document.get("mime_type") or "").lower()
+        if not mime_type.startswith("image/"):
+            send(chat_id, "این فایل تصویر نیست. لطفاً عکس را به صورت Photo یا فایل تصویری بفرست.")
+            return
+        file_id = document.get("file_id")
+        fallback_name = document.get("file_name") or "profile.jpg"
+    else:
+        send(chat_id, "عکس دریافت نشد. تصویر را به صورت Photo یا فایل تصویری بفرست.")
         return
-    image_bytes, file_path = manager.get_file_bytes(photos[-1]["file_id"])
-    filename = Path(file_path).name or "profile.jpg"
+
+    if not file_id:
+        send(chat_id, "شناسه فایل تصویر در پیام وجود ندارد؛ دوباره عکس را ارسال کن.")
+        return
+
+    image_bytes, remote_path = manager.get_file_bytes(file_id)
+    filename = Path(fallback_name or remote_path).name or "profile.jpg"
+    suffix = Path(filename).suffix.lower()
+    if suffix not in (".jpg", ".jpeg", ".png", ".webp"):
+        filename = "profile.jpg"
     local_path = DATA_DIR / f".pending_{chat_id}_{int(time.time())}_{filename}"
     local_path.write_bytes(image_bytes)
 
     if state == "add_photo":
         payload["photo_path"] = str(local_path)
         set_state(chat_id, "add_short_description", payload)
-        send(chat_id, "توضیحات بازو را وارد کن (حداکثر ۲۵۵ کاراکتر). برای خالی گذاشتن /skip را بفرست.")
+        send(chat_id, "✅ عکس دریافت شد. حالا توضیحات بازو را وارد کن (حداکثر ۲۵۵ کاراکتر). برای خالی گذاشتن /skip را بفرست.")
         return
 
     bot = get_selected(chat_id, payload)
@@ -456,11 +477,15 @@ def handle_update(update):
         return
 
     state, payload = storage.get_state(int(user_id))
-    if message.get("photo") and state in ("add_photo", "change_photo"):
+    if (message.get("photo") or message.get("document")) and state in ("add_photo", "change_photo"):
         try:
             process_photo(int(user_id), message, state, payload)
         except BaleAPIError as exc:
+            log.warning("دریافت یا اعمال عکس ناموفق بود: %s", exc.description)
             send(chat_id, f"❌ دریافت یا اعمال عکس ناموفق بود: {exc.description}")
+        except Exception:
+            log.exception("پردازش تصویر با خطای پیش‌بینی‌نشده روبه‌رو شد.")
+            send(chat_id, "❌ پردازش عکس ناموفق بود. لطفاً یک عکس JPG یا PNG دیگر بفرست.")
         return
     if state == "sticker_file" and (message.get("sticker") or message.get("document")):
         process_sticker(int(user_id), message, payload)
