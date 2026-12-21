@@ -341,6 +341,8 @@ def handle_text(chat_id, text):
                     send(chat_id, "نام باید بین ۱ تا ۶۴ کاراکتر باشد.")
                     return
                 api.call("setMyName", {"name": text})
+                storage.update_bot_name(bot["bot_id"], text)
+                bot["name"] = text
                 send(chat_id, "✅ نام بازو تغییر کرد.")
             elif state == "change_welcome":
                 if len(text) > 512:
